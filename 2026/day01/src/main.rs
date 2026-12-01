@@ -1,35 +1,39 @@
 // Fastest run 
-// HP 2265 ns
+// HP 1623 ns
 
-//use std::collections::VecDeque;
-//use std::io;
-//use std::env;
 use std::fs;
-//use aoc_parse::{parser, prelude::*};
 use devtimer::DevTime;
 use devtimer::run_benchmark;
-//use rustc_hash::FxHashMap;
+
+fn get_chunk(data:&[u8], offset:usize) -> Option<&[u8;16]> {
+    data.get(offset..offset+16)?.try_into().ok()
+}
 
 pub fn process(inp:&str) -> (usize, usize)
 {
     let input = inp.as_bytes();
     let mut i = 0;
     let mut counts:Vec<u32> = vec![0;1000];
-    let mut n:u32 = 0;
+    while let Some(chunk) = get_chunk(&input, i) {
+        let n = (chunk[0]-b'0') as u32 * 100 + (chunk[1]-b'0') as u32 * 10 + (chunk[2]-b'0') as u32;
+        let m = (chunk[4]-b'0') as u32 * 100 + (chunk[5]-b'0') as u32 * 10 + (chunk[6]-b'0') as u32;
+        let o = (chunk[8]-b'0') as u32 * 100 + (chunk[9]-b'0') as u32 * 10 + (chunk[10]-b'0') as u32;
+        let p = (chunk[12]-b'0') as u32 * 100 + (chunk[13]-b'0') as u32 * 10 + (chunk[14]-b'0') as u32;
+        i += 16;
+        counts[n as usize] += 1;
+        counts[m as usize] += 1;
+        counts[o as usize] += 1;
+        counts[p as usize] += 1;
+    }
     while i < input.len() {
-        let b = input[i]; i += 1;
-        if b == b'\n' {
-//            while n as usize > counts.len() { counts.push(0);}
-            counts[n as usize] += 1;
-            n = 0;
-            continue;
-        }
-        n = n*10 + (b-b'0') as u32;
+        let n = (input[i]-b'0') as u32 * 100 + (input[i+1]-b'0') as u32 * 10 + (input[i+2]-b'0') as u32;
+        i += 4;
+        counts[n as usize] += 1;
     }
 
     let (mut t3, mut t2, mut t1) = (0,0,0);
     let (mut b3, mut b2, mut b1) = (usize::MAX, usize::MAX, usize::MAX);
-    for i in 0..counts.len() {
+    for i in 100..counts.len() {
         let c = counts[i] as usize;
         if c != 0 {
             let c = i + (c << 16);
