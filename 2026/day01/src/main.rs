@@ -1,15 +1,13 @@
 // Fastest run 
-// HP 5900 ns
+// HP 2343 ns
 
 //use std::collections::VecDeque;
-//use std::collections::HashMap;
 //use std::io;
 //use std::env;
 use std::fs;
 //use aoc_parse::{parser, prelude::*};
 use devtimer::DevTime;
 use devtimer::run_benchmark;
-//use substring::Substring;
 //use rustc_hash::FxHashMap;
 
 pub fn process(inp:&str) -> (usize, usize)
@@ -29,20 +27,43 @@ pub fn process(inp:&str) -> (usize, usize)
         n = n*10 + (b-b'0') as u32;
     }
 
-    let mut cnt:Vec<usize> = Vec::with_capacity(counts.len());
+    let (mut t3, mut t2, mut t1) = (0,0,0);
+    let (mut b3, mut b2, mut b1) = (usize::MAX, usize::MAX, usize::MAX);
     for i in 0..counts.len() {
         let c = counts[i] as usize;
         if c != 0 {
-            cnt.push(i + (c << 16));
+            let c = i + (c << 16);
+            if c > t3 {
+                t3 = c;
+                if c > t2 {
+                    t3 = t2; t2 = c;
+                    if c > t1 { t2 = t1; t1 = c;}
+                }
+            }
+            if c < b3 {
+                b3 = c;
+                if c < b2 {
+                    b3 = b2; b2 = c;
+                    if c < b1 { b2 = b1; b1 = c;}
+                }
+            }
         }
     }
-    cnt.sort_unstable();
 
-    let last3 = cnt.len()-3;
-    let part1 = (cnt[last3] & 0xffff)*(cnt[last3+1] & 0xffff)*(cnt[last3+2] & 0xffff);
-    let part2 = (cnt[0] & 0xffff)*(cnt[1] & 0xffff)*(cnt[2] & 0xffff);
+    let part1 = (t3 & 0xffff)*(t2 & 0xffff)*(t1 & 0xffff);
+    let part2 = (b1 & 0xffff)*(b2 & 0xffff)*(b3 & 0xffff);
 
     (part1, part2)
+}
+
+fn p1k(inp:&str) -> (usize, usize)
+{
+    let mut p1=0;
+    let mut p2=0;
+    for _ in 0..1000 {
+        (p1,p2) = process(inp);
+    }
+    (p1,p2)
 }
 
 fn main() {
@@ -52,7 +73,7 @@ fn main() {
 
     let mut devtime = DevTime::new_simple();
 
-    let bench_result = run_benchmark(1000, |_| { process(&input); }); bench_result.print_stats();
+    let bench_result = run_benchmark(1000, |_| { p1k(&input); }); bench_result.print_stats();
 
     devtime.start();
     let (part1, part2) = process(&input);
