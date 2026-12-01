@@ -1,5 +1,5 @@
 // Fastest run 
-// HP 2343 ns
+// HP 2265 ns
 
 //use std::collections::VecDeque;
 //use std::io;
