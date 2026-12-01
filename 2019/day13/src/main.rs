@@ -109,7 +109,7 @@ impl Cpu {
                 continue;
             }
             let src1 = self.load(s1, mode1);
-            if opc == 4 {  
+            if opc == 4 {  // output
                 self.outputs.push(src1);
 //                println!("{src1}");
                 ret = src1;
