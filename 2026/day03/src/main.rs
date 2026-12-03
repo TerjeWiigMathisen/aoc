@@ -1,44 +1,16 @@
 // Fastest run 
 // HP 590 us (13 cores) 610 (12 cores), 691 (8), 615 (10), 740 (15), 733 (14)
+// LOCK XADD single line chunks 551 (8), 561 (9), 568 (10), 554 (11), 571 (12), 590 (13 cores), 603 (14), 618 (15)
 
 use std::fs;
 use std::thread;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use devtimer::DevTime;
 use devtimer::run_benchmark;
 
-const CORES:usize = 13;
-
-fn chunk(input:&[u8], w:usize, h:usize, stride:usize, ystart:usize, ystop:usize) -> (usize, usize)
-{
-    let mut part1 = 0;
-    let mut part2 = 0;
-    for y in ystart..ystop {
-        let ys = y*stride;
-        for x in 0..w-1 {
-            if input[ys+x] != b'#' {continue}
-            let mut i = 0;
-            while y+i+1 < h && x+i+1 < w {
-                i += 1;
-                if input[ys+x+i] != b'#' {continue}
-                if input[(y+i)*stride+x] != b'#' {continue}
-                if input[(y+i)*stride+x+i] != b'#' {continue}
-                part1 += 1;
-            }
-            for dx in 1..w-x {
-                if y+dx >= h {break;}
-                for dy in 1..h-y-dx {
-                    if dy > x {break}
-                    if input[(y+dy)*stride+x+dx] != b'#' {continue}
-                    if input[(y+dx)*stride+x-dy] != b'#' {continue}
-                    if input[(y+dx+dy)*stride+x+dx-dy] != b'#' {continue}
-                    part2 += 1;
-                }
-            }
-        }
-    }
-    part2 += part1;
-    (part1, part2)
-}
+const CORES:usize = 8;
 
 pub fn process(inp:&str) -> (usize, usize)
 {
@@ -47,20 +19,49 @@ pub fn process(inp:&str) -> (usize, usize)
     while input[w] != b'\n' {w += 1;}
     let stride = w+1;
     let h = input.len()/stride;
-    //println!("w={w}, h={h}, stride={stride}, len={}", input.len());
+//    println!("w={w}, h={h}, stride={stride}, len={}", input.len());
 
     let mut part1 = 0;
     let mut part2 = 0;
     let cores = CORES;
-    let step = (h-1+cores-1)/cores;
+    let y_counter = Arc::new(AtomicUsize::new(0));
+
     thread::scope(|s| {
         let mut handles = vec![];
-        for core in 0..cores {
-            let ystart = step*core;
-            let ystop = if core == cores-1 {h-1} else {ystart+step};
+        for _ in 0..cores {
+            let counter = Arc::clone(&y_counter);
             let handle = s.spawn(move|| {
-                let (p1, p2) = chunk(&input, w, h, stride, ystart, ystop);
-                (p1,p2)
+                let mut part1 = 0;
+                let mut part2 = 0;
+                loop {
+                    let y = counter.fetch_add(1, Ordering::Relaxed);
+//                    println!("y={y}");
+                    if y >= h-1 { break;}
+                    let ys = y*stride;
+                    for x in 0..w-1 {
+                        if input[ys+x] != b'#' {continue}
+                        let mut i = 0;
+                        while y+i+1 < h && x+i+1 < w {
+                            i += 1;
+                            if input[ys+x+i] != b'#' {continue}
+                            if input[(y+i)*stride+x] != b'#' {continue}
+                            if input[(y+i)*stride+x+i] != b'#' {continue}
+                            part1 += 1;
+                        }
+                        for dx in 1..w-x {
+                            if y+dx >= h {break;}
+                            for dy in 1..h-y-dx {
+                                if dy > x {break}
+                                if input[(y+dy)*stride+x+dx] != b'#' {continue}
+                                if input[(y+dx)*stride+x-dy] != b'#' {continue}
+                                if input[(y+dx+dy)*stride+x+dx-dy] != b'#' {continue}
+                                part2 += 1;
+                            }
+                        }
+                    }
+                }
+                part2 += part1;
+                (part1, part2)
             });
             handles.push(handle);
         }
@@ -90,7 +91,7 @@ fn main() {
 
     let mut devtime = DevTime::new_simple();
 
-    let bench_result = run_benchmark(1000, |_| { process(&input); }); bench_result.print_stats();
+    let bench_result = run_benchmark(5000, |_| { process(&input); }); bench_result.print_stats();
 
     devtime.start();
     let (part1, part2) = process(&input);
