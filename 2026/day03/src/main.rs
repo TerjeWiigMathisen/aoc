@@ -1,10 +1,12 @@
 // Fastest run 
-// HP 740 us
+// HP 595 us (13 cores) 610 (12 cores), 691 (8), 615 (10), 740 (15)
 
 use std::fs;
 use std::thread;
 use devtimer::DevTime;
 use devtimer::run_benchmark;
+
+const CORES:usize = 12;
 
 fn chunk(input:&[u8], w:usize, h:usize, stride:usize, ystart:usize, ystop:usize) -> (usize, usize)
 {
@@ -49,7 +51,7 @@ pub fn process(inp:&str) -> (usize, usize)
 
     let mut part1 = 0;
     let mut part2 = 0;
-    let cores = 15;
+    let cores = CORES;
     let step = (h+cores-1)/cores;
     thread::scope(|s| {
         let mut handles = vec![];
