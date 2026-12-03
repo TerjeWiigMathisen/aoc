@@ -1,6 +1,7 @@
 // Fastest run 
 // HP 590 us (13 cores) 610 (12 cores), 691 (8), 615 (10), 740 (15), 733 (14)
 // LOCK XADD single line chunks 551 (8), 561 (9), 568 (10), 554 (11), 571 (12), 590 (13 cores), 603 (14), 618 (15)
+// Combined part1/part2 563 (7), 533 (8), 535 (9), 546 (10), 581 (12), 574 (14)
 
 use std::fs;
 use std::thread;
@@ -35,27 +36,17 @@ pub fn process(inp:&str) -> (usize, usize)
                 let mut part2 = 0;
                 loop {
                     let y = counter.fetch_add(1, Ordering::Relaxed);
-//                    println!("y={y}");
-                    if y >= h-1 { break;}
-                    let ys = y*stride;
+                    if y >= h-1 { break} // All lines done, so return!
                     for x in 0..w-1 {
-                        if input[ys+x] != b'#' {continue}
-                        let mut i = 0;
-                        while y+i+1 < h && x+i+1 < w {
-                            i += 1;
-                            if input[ys+x+i] != b'#' {continue}
-                            if input[(y+i)*stride+x] != b'#' {continue}
-                            if input[(y+i)*stride+x+i] != b'#' {continue}
-                            part1 += 1;
-                        }
+                        if input[y*stride+x] != b'#' {continue}
                         for dx in 1..w-x {
-                            if y+dx >= h {break;}
-                            for dy in 1..h-y-dx {
+                            if y+dx >= h {break}
+                            for dy in 0..h-y-dx {
                                 if dy > x {break}
                                 if input[(y+dy)*stride+x+dx] != b'#' {continue}
                                 if input[(y+dx)*stride+x-dy] != b'#' {continue}
                                 if input[(y+dx+dy)*stride+x+dx-dy] != b'#' {continue}
-                                part2 += 1;
+                                if dy == 0 {part1 += 1} else {part2 += 1}
                             }
                         }
                     }
