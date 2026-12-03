@@ -1,5 +1,6 @@
 // Fastest run 
 // HP 470 ns
+// Acer 406 ns
 
 #![feature(portable_simd)]
 #![allow(incomplete_features)]
