@@ -5,7 +5,7 @@
 #![allow(incomplete_features)]
 
 use std::fs;
-use std::simd::{u8x64, u16x32, LaneCount, Simd, SupportedLaneCount};
+//use std::simd::{u8x64, u16x32, LaneCount, Simd, SupportedLaneCount};
 use devtimer::DevTime;
 use devtimer::run_benchmark;
 
