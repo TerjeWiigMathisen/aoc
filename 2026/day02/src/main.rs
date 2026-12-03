@@ -1,7 +1,11 @@
 // Fastest run 
 // HP 470 ns
 
+#![feature(portable_simd)]
+#![allow(incomplete_features)]
+
 use std::fs;
+use std::simd::{u8x64, u16x32, LaneCount, Simd, SupportedLaneCount};
 use devtimer::DevTime;
 use devtimer::run_benchmark;
 
@@ -9,12 +13,12 @@ pub fn process(inp:&str) -> (usize, usize)
 {
     let input = inp.as_bytes();
     let mut tr:[usize;256] = [0;256];
-    // tr[b'r' as usize] = 0;
-    tr[b'o' as usize] = 1;
-    tr[b'y' as usize] = 2;
-    tr[b'g' as usize] = 3;
-    tr[b'b' as usize] = 4;
-    tr[b'v' as usize] = 5;
+    // tr[b'r' as usize] = 0; // 72h
+    tr[b'o' as usize] = 1;  // 6fh
+    tr[b'y' as usize] = 2;  // 79h
+    tr[b'g' as usize] = 3;  // 67h
+    tr[b'b' as usize] = 4;  // 62h
+    tr[b'v' as usize] = 5;  // 76h
 
     let mut count:[usize;6] = [0;6];
 
