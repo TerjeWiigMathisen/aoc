@@ -1,22 +1,16 @@
 // Fastest run 
-// HP 2399 us
+// HP 740 us
 
 use std::fs;
+use std::thread;
 use devtimer::DevTime;
 use devtimer::run_benchmark;
 
-pub fn process(inp:&str) -> (usize, usize)
+fn chunk(input:&[u8], w:usize, h:usize, stride:usize, ystart:usize, ystop:usize) -> (usize, usize)
 {
-    let input = inp.as_bytes();
-    let mut w = 1;
-    while input[w] != b'\n' {w += 1;}
-    let stride = w+1;
-    let h = input.len()/stride;
-    //println!("w={w}, h={h}, stride={stride}, len={}", input.len());
-
     let mut part1 = 0;
     let mut part2 = 0;
-    for y in 0..h-1 {
+    for y in ystart..ystop {
         let ys = y*stride;
         for x in 0..w-1 {
             if input[ys+x] != b'#' {continue}
@@ -41,6 +35,38 @@ pub fn process(inp:&str) -> (usize, usize)
         }
     }
     part2 += part1;
+    (part1, part2)
+}
+
+pub fn process(inp:&str) -> (usize, usize)
+{
+    let input = inp.as_bytes();
+    let mut w = 1;
+    while input[w] != b'\n' {w += 1;}
+    let stride = w+1;
+    let h = input.len()/stride;
+    //println!("w={w}, h={h}, stride={stride}, len={}", input.len());
+
+    let mut part1 = 0;
+    let mut part2 = 0;
+    let cores = 15;
+    let step = (h+cores-1)/cores;
+    thread::scope(|s| {
+        let mut handles = vec![];
+        for core in 0..cores {
+            let ystart = step*core;
+            let ystop = if core == cores-1 {h-1} else {ystart+step};
+            let handle = s.spawn(move|| {
+                let (p1, p2) = chunk(&input, w, h, stride, ystart, ystop);
+                (p1,p2)
+            });
+            handles.push(handle);
+        }
+        for h in handles {
+            let (p1,p2) = h.join().unwrap();
+            part1 += p1; part2 += p2;
+        }
+    });
 
     (part1, part2)
 }
