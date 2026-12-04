@@ -2,6 +2,7 @@
 // HP 590 us (13 cores) 610 (12 cores), 691 (8), 615 (10), 740 (15), 733 (14)
 // LOCK XADD single line chunks 551 (8), 561 (9), 568 (10), 554 (11), 571 (12), 590 (13 cores), 603 (14), 618 (15)
 // Combined part1/part2 563 (7), 533 (8), 535 (9), 546 (10), 581 (12), 574 (14)
+// Acer 717 us (8 cores)
 
 use std::fs;
 use std::thread;
