@@ -1,6 +1,5 @@
 // Fastest run 
-// HP 1623 ns
-// Acer 2093 ns
+// HP 
 
 use std::fs;
 use devtimer::DevTime;
