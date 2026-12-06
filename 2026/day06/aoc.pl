@@ -1,7 +1,6 @@
 #!perl -w
 
 # HP best time 28.7 ms
-
 use strict;
 use Time::HiRes qw (time);
 use English;
