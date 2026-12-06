@@ -97,18 +97,18 @@ impl Cpu {
             let mut o = self.cache[ip];
             if o == 255 {
                 let (mut opc, mut mode1, mut mode2, mut mode3) = self.unpack(self.opcodes[ip]);
-                if opc == 99 { opc = 243;} 
+                if opc == 99 { o = 243;} 
                 else { 
                     if opc == 9 {opc = 0};
+                    if mode1 > 2 { mode1 = 2;}
+                    if mode2 > 2 { mode2 = 2;}
+                    if mode3 > 2 { mode3 = 2;}
+                    o = (opc + mode1*9 + mode2*27 + mode3*81) as u8;
                 }
-                if mode1 > 2 { mode1 = 2;}
-                if mode2 > 2 { mode2 = 2;}
-                if mode3 > 2 { mode3 = 2;}
-                o = (opc + mode1*9 + mode2*27 + mode3*81) as u8;
                 self.cache[ip] = o;
             }
             match o {
-  0 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[s1 as usize];  ret = src1; ip += 2;}
+  0 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[s1 as usize];  self.relative_base += src1; ip += 2;}
   1 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[s2 as usize]; let dst = self.opcodes[d  as usize];
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -119,7 +119,7 @@ impl Cpu {
   6 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[s2 as usize]; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
   7 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[s2 as usize]; let dst = self.opcodes[d  as usize]; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
   8 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[s2 as usize]; let dst = self.opcodes[d  as usize]; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
-  9 => { let s1 = self.opcodes[ip+1]; let src1 = s1;  ret = src1; ip += 2;}
+  9 => { let s1 = self.opcodes[ip+1]; let src1 = s1;  self.relative_base += src1; ip += 2;}
  10 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = s1; let src2 = self.opcodes[s2 as usize]; let dst = self.opcodes[d  as usize];
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -130,7 +130,7 @@ impl Cpu {
  15 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = s1; let src2 = self.opcodes[s2 as usize]; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
  16 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = s1; let src2 = self.opcodes[s2 as usize]; let dst = self.opcodes[d  as usize]; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
  17 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = s1; let src2 = self.opcodes[s2 as usize]; let dst = self.opcodes[d  as usize]; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
- 18 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[(s1+self.relative_base) as usize];  ret = src1; ip += 2;}
+ 18 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[(s1+self.relative_base) as usize];  self.relative_base += src1; ip += 2;}
  19 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[s2 as usize]; let dst = self.opcodes[d  as usize];
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -141,7 +141,7 @@ impl Cpu {
  24 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[s2 as usize]; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
  25 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[s2 as usize]; let dst = self.opcodes[d  as usize]; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
  26 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[s2 as usize]; let dst = self.opcodes[d  as usize]; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
- 27 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[s1 as usize];  ret = src1; ip += 2;}
+ 27 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[s1 as usize];  self.relative_base += src1; ip += 2;}
  28 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = self.opcodes[s1 as usize]; let src2 = s2; let dst = self.opcodes[d  as usize];
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -152,7 +152,7 @@ impl Cpu {
  33 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = self.opcodes[s1 as usize]; let src2 = s2; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
  34 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[s1 as usize]; let src2 = s2; let dst = self.opcodes[d  as usize]; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
  35 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[s1 as usize]; let src2 = s2; let dst = self.opcodes[d  as usize]; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
- 36 => { let s1 = self.opcodes[ip+1]; let src1 = s1;  ret = src1; ip += 2;}
+ 36 => { let s1 = self.opcodes[ip+1]; let src1 = s1;  self.relative_base += src1; ip += 2;}
  37 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = s1; let src2 = s2; let dst = self.opcodes[d  as usize];
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -163,7 +163,7 @@ impl Cpu {
  42 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = s1; let src2 = s2; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
  43 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = s1; let src2 = s2; let dst = self.opcodes[d  as usize]; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
  44 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = s1; let src2 = s2; let dst = self.opcodes[d  as usize]; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
- 45 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[(s1+self.relative_base) as usize];  ret = src1; ip += 2;}
+ 45 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[(s1+self.relative_base) as usize];  self.relative_base += src1; ip += 2;}
  46 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = s2; let dst = self.opcodes[d  as usize];
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -174,7 +174,7 @@ impl Cpu {
  51 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = s2; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
  52 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = s2; let dst = self.opcodes[d  as usize]; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
  53 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = s2; let dst = self.opcodes[d  as usize]; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
- 54 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[s1 as usize];  ret = src1; ip += 2;}
+ 54 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[s1 as usize];  self.relative_base += src1; ip += 2;}
  55 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = self.opcodes[d  as usize];
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -185,7 +185,7 @@ impl Cpu {
  60 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
  61 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = self.opcodes[d  as usize]; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
  62 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = self.opcodes[d  as usize]; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
- 63 => { let s1 = self.opcodes[ip+1]; let src1 = s1;  ret = src1; ip += 2;}
+ 63 => { let s1 = self.opcodes[ip+1]; let src1 = s1;  self.relative_base += src1; ip += 2;}
  64 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = s1; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = self.opcodes[d  as usize];
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -196,7 +196,7 @@ impl Cpu {
  69 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = s1; let src2 = self.opcodes[(s2+self.relative_base) as usize]; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
  70 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = s1; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = self.opcodes[d  as usize]; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
  71 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = s1; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = self.opcodes[d  as usize]; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
- 72 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[(s1+self.relative_base) as usize];  ret = src1; ip += 2;}
+ 72 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[(s1+self.relative_base) as usize];  self.relative_base += src1; ip += 2;}
  73 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = self.opcodes[d  as usize];
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -207,7 +207,7 @@ impl Cpu {
  78 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
  79 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = self.opcodes[d  as usize]; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
  80 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = self.opcodes[d  as usize]; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
- 81 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[s1 as usize];  ret = src1; ip += 2;}
+ 81 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[s1 as usize];  self.relative_base += src1; ip += 2;}
  82 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[s2 as usize]; let dst = d;
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -218,7 +218,7 @@ impl Cpu {
  87 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[s2 as usize]; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
  88 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[s2 as usize]; let dst = d; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
  89 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[s2 as usize]; let dst = d; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
- 90 => { let s1 = self.opcodes[ip+1]; let src1 = s1;  ret = src1; ip += 2;}
+ 90 => { let s1 = self.opcodes[ip+1]; let src1 = s1;  self.relative_base += src1; ip += 2;}
  91 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = s1; let src2 = self.opcodes[s2 as usize]; let dst = d;
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -229,7 +229,7 @@ impl Cpu {
  96 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = s1; let src2 = self.opcodes[s2 as usize]; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
  97 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = s1; let src2 = self.opcodes[s2 as usize]; let dst = d; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
  98 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = s1; let src2 = self.opcodes[s2 as usize]; let dst = d; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
- 99 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[(s1+self.relative_base) as usize];  ret = src1; ip += 2;}
+ 99 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[(s1+self.relative_base) as usize];  self.relative_base += src1; ip += 2;}
 100 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[s2 as usize]; let dst = d;
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -240,7 +240,7 @@ impl Cpu {
 105 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[s2 as usize]; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
 106 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[s2 as usize]; let dst = d; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
 107 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[s2 as usize]; let dst = d; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
-108 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[s1 as usize];  ret = src1; ip += 2;}
+108 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[s1 as usize];  self.relative_base += src1; ip += 2;}
 109 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = self.opcodes[s1 as usize]; let src2 = s2; let dst = d;
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -251,7 +251,7 @@ impl Cpu {
 114 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = self.opcodes[s1 as usize]; let src2 = s2; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
 115 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[s1 as usize]; let src2 = s2; let dst = d; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
 116 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[s1 as usize]; let src2 = s2; let dst = d; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
-117 => { let s1 = self.opcodes[ip+1]; let src1 = s1;  ret = src1; ip += 2;}
+117 => { let s1 = self.opcodes[ip+1]; let src1 = s1;  self.relative_base += src1; ip += 2;}
 118 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = s1; let src2 = s2; let dst = d;
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -262,7 +262,7 @@ impl Cpu {
 123 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = s1; let src2 = s2; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
 124 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = s1; let src2 = s2; let dst = d; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
 125 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = s1; let src2 = s2; let dst = d; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
-126 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[(s1+self.relative_base) as usize];  ret = src1; ip += 2;}
+126 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[(s1+self.relative_base) as usize];  self.relative_base += src1; ip += 2;}
 127 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = s2; let dst = d;
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -273,7 +273,7 @@ impl Cpu {
 132 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = s2; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
 133 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = s2; let dst = d; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
 134 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = s2; let dst = d; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
-135 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[s1 as usize];  ret = src1; ip += 2;}
+135 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[s1 as usize];  self.relative_base += src1; ip += 2;}
 136 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = d;
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -284,7 +284,7 @@ impl Cpu {
 141 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
 142 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = d; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
 143 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = d; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
-144 => { let s1 = self.opcodes[ip+1]; let src1 = s1;  ret = src1; ip += 2;}
+144 => { let s1 = self.opcodes[ip+1]; let src1 = s1;  self.relative_base += src1; ip += 2;}
 145 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = s1; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = d;
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -295,7 +295,7 @@ impl Cpu {
 150 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = s1; let src2 = self.opcodes[(s2+self.relative_base) as usize]; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
 151 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = s1; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = d; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
 152 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = s1; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = d; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
-153 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[(s1+self.relative_base) as usize];  ret = src1; ip += 2;}
+153 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[(s1+self.relative_base) as usize];  self.relative_base += src1; ip += 2;}
 154 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = d;
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -306,7 +306,7 @@ impl Cpu {
 159 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
 160 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = d; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
 161 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = d; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
-162 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[s1 as usize];  ret = src1; ip += 2;}
+162 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[s1 as usize];  self.relative_base += src1; ip += 2;}
 163 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[s2 as usize]; let dst = self.opcodes[(d +self.relative_base) as usize];
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -317,7 +317,7 @@ impl Cpu {
 168 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[s2 as usize]; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
 169 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[s2 as usize]; let dst = self.opcodes[(d +self.relative_base) as usize]; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
 170 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[s2 as usize]; let dst = self.opcodes[(d +self.relative_base) as usize]; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
-171 => { let s1 = self.opcodes[ip+1]; let src1 = s1;  ret = src1; ip += 2;}
+171 => { let s1 = self.opcodes[ip+1]; let src1 = s1;  self.relative_base += src1; ip += 2;}
 172 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = s1; let src2 = self.opcodes[s2 as usize]; let dst = self.opcodes[(d +self.relative_base) as usize];
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -328,7 +328,7 @@ impl Cpu {
 177 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = s1; let src2 = self.opcodes[s2 as usize]; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
 178 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = s1; let src2 = self.opcodes[s2 as usize]; let dst = self.opcodes[(d +self.relative_base) as usize]; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
 179 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = s1; let src2 = self.opcodes[s2 as usize]; let dst = self.opcodes[(d +self.relative_base) as usize]; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
-180 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[(s1+self.relative_base) as usize];  ret = src1; ip += 2;}
+180 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[(s1+self.relative_base) as usize];  self.relative_base += src1; ip += 2;}
 181 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[s2 as usize]; let dst = self.opcodes[(d +self.relative_base) as usize];
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -339,7 +339,7 @@ impl Cpu {
 186 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[s2 as usize]; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
 187 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[s2 as usize]; let dst = self.opcodes[(d +self.relative_base) as usize]; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
 188 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[s2 as usize]; let dst = self.opcodes[(d +self.relative_base) as usize]; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
-189 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[s1 as usize];  ret = src1; ip += 2;}
+189 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[s1 as usize];  self.relative_base += src1; ip += 2;}
 190 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = self.opcodes[s1 as usize]; let src2 = s2; let dst = self.opcodes[(d +self.relative_base) as usize];
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -350,7 +350,7 @@ impl Cpu {
 195 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = self.opcodes[s1 as usize]; let src2 = s2; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
 196 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[s1 as usize]; let src2 = s2; let dst = self.opcodes[(d +self.relative_base) as usize]; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
 197 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[s1 as usize]; let src2 = s2; let dst = self.opcodes[(d +self.relative_base) as usize]; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
-198 => { let s1 = self.opcodes[ip+1]; let src1 = s1;  ret = src1; ip += 2;}
+198 => { let s1 = self.opcodes[ip+1]; let src1 = s1;  self.relative_base += src1; ip += 2;}
 199 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = s1; let src2 = s2; let dst = self.opcodes[(d +self.relative_base) as usize];
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -361,7 +361,7 @@ impl Cpu {
 204 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = s1; let src2 = s2; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
 205 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = s1; let src2 = s2; let dst = self.opcodes[(d +self.relative_base) as usize]; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
 206 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = s1; let src2 = s2; let dst = self.opcodes[(d +self.relative_base) as usize]; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
-207 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[(s1+self.relative_base) as usize];  ret = src1; ip += 2;}
+207 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[(s1+self.relative_base) as usize];  self.relative_base += src1; ip += 2;}
 208 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = s2; let dst = self.opcodes[(d +self.relative_base) as usize];
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -372,7 +372,7 @@ impl Cpu {
 213 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = s2; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
 214 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = s2; let dst = self.opcodes[(d +self.relative_base) as usize]; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
 215 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = s2; let dst = self.opcodes[(d +self.relative_base) as usize]; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
-216 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[s1 as usize];  ret = src1; ip += 2;}
+216 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[s1 as usize];  self.relative_base += src1; ip += 2;}
 217 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = self.opcodes[(d +self.relative_base) as usize];
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -383,7 +383,7 @@ impl Cpu {
 222 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
 223 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = self.opcodes[(d +self.relative_base) as usize]; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
 224 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = self.opcodes[s1 as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = self.opcodes[(d +self.relative_base) as usize]; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
-225 => { let s1 = self.opcodes[ip+1]; let src1 = s1;  ret = src1; ip += 2;}
+225 => { let s1 = self.opcodes[ip+1]; let src1 = s1;  self.relative_base += src1; ip += 2;}
 226 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = s1; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = self.opcodes[(d +self.relative_base) as usize];
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },
@@ -394,7 +394,7 @@ impl Cpu {
 231 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let src1 = s1; let src2 = self.opcodes[(s2+self.relative_base) as usize]; ip = if src1 == 0 {src2 as usize}else{ip + 3} }
 232 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = s1; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = self.opcodes[(d +self.relative_base) as usize]; self.opcodes[dst as usize] = (src1 < src2) as i32; ip += 4; },
 233 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3]; let src1 = s1; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = self.opcodes[(d +self.relative_base) as usize]; self.opcodes[dst as usize] = (src1 == src2) as i32; ip += 4; },
-234 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[(s1+self.relative_base) as usize];  ret = src1; ip += 2;}
+234 => { let s1 = self.opcodes[ip+1]; let src1 = self.opcodes[(s1+self.relative_base) as usize];  self.relative_base += src1; ip += 2;}
 235 => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];
 	 let src1 = self.opcodes[(s1+self.relative_base) as usize]; let src2 = self.opcodes[(s2+self.relative_base) as usize]; let dst = self.opcodes[(d +self.relative_base) as usize];
 	self.opcodes[dst as usize] = src1 + src2; ip += 4; },

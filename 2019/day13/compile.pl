@@ -4,7 +4,7 @@ for (my $mode3 = 0; $mode3 < 3; $mode3++ ) {
   for (my $mode2 = 0; $mode2 < 3; $mode2++ ) {
     for (my $mode1 = 0; $mode1 < 3; $mode1++ ) {
 	  my $m = $mode1*9 + $mode2*27 + $mode3*81;
-	  printf("%3d => { let s1 = self.opcodes[ip+1]; let src1 = %s;  ret = src1; ip += 2;}\n",
+	  printf("%3d => { let s1 = self.opcodes[ip+1]; let src1 = %s;  self.relative_base += src1; ip += 2;}\n",
 			$m, 
 			$mode1 == 1 ? "s1" : $mode1 == 0 ? "self.opcodes[s1 as usize]" : "self.opcodes[(s1+self.relative_base) as usize]");
 	  printf("%3d => { let s1 = self.opcodes[ip+1]; let s2 = self.opcodes[ip+2]; let d = self.opcodes[ip+3];\n\t let src1 = %s; let src2 = %s; let dst = %s;\n\tself.opcodes[dst as usize] = src1 + src2; ip += 4; },\n",
