@@ -139,3 +139,8 @@ fn main() {
     println!("SHOVEL: {:?}", shovel);
     println!("X: {:?}", x);
 }
+/*
+Possible optimal X coordinates: [(8616, 13916), (13567, 11179), (-645, 13917), (13565, 13915), (13566, 3518)]
+SHOVEL: (13048, 18671)
+X: (8616, 13916)
+*/
