@@ -5,25 +5,25 @@
 //use devtimer::DevTime;
 
 use std::collections::HashMap;
-use z3::ast::{Bool, Int};
+use z3::ast::{Bool, Real};
 use z3::{Optimize, SatResult};
 
 struct Point2D {
-    x: Int,
-    y: Int,
+    x: Real,
+    y: Real,
 }
 
 impl Point2D {
     fn new_const(name: &str) -> Self {
         Self {
-            x: Int::new_const(format!("{name}_x")),
-            y: Int::new_const(format!("{name}_y")),
+            x: Real::new_const(format!("{name}_x")),
+            y: Real::new_const(format!("{name}_y")),
         }
     }
 
-    fn eval(&self, model: &z3::Model) -> (i64, i64) {
-        let x = model.eval(&self.x, true).unwrap().as_i64().unwrap();
-        let y = model.eval(&self.y, true).unwrap().as_i64().unwrap();
+    fn eval(&self, model: &z3::Model) -> (f64, f64) {
+        let x = model.eval(&self.x, true).unwrap().as_f64().unwrap();
+        let y = model.eval(&self.y, true).unwrap().as_f64().unwrap();
         (x, y)
     }
 }
@@ -45,7 +45,7 @@ fn get_point<'a>(points: &'a mut HashMap<String, Point2D>, name: &str) -> &'a Po
         .or_insert_with(|| Point2D::new_const(name))
 }
 
-fn parse_coords(s: &str) -> (i64, i64) {
+fn parse_coords(s: &str) -> (f64, f64) {
     let (x_str, y_str) = s.trim().split_once(',').unwrap();
     (x_str.parse().unwrap(), y_str.parse().unwrap())
 }
@@ -56,7 +56,7 @@ fn parse_rule(line: &str, points: &mut HashMap<String, Point2D>) -> ParsedRule {
         let a = get_point(points, a_name);
         ParsedRule {
             raw: line.to_string(),
-            expr: Bool::and(&[a.x.eq(Int::from_i64(x)), a.y.eq(Int::from_i64(y))]),
+            expr: Bool::and(&[a.x.eq(Real::from_f64(x)), a.y.eq(Real::from_f64(y))]),
             kind: RuleKind::Hard,
         }
     } else if let Some((a_name, rest)) = line.split_once(" is between ") {
@@ -68,7 +68,7 @@ fn parse_rule(line: &str, points: &mut HashMap<String, Point2D>) -> ParsedRule {
         ParsedRule {
             raw: line.to_string(),
             expr: Bool::and(&[(&a.x * 2).eq(&b.x + &c.x), (&a.y * 2).eq(&b.y + &c.y)]),
-            kind: RuleKind::Soft(1),
+            kind: RuleKind::Hard,
         }
     } else if let Some((a_name, rest)) = line.split_once(" is ") {
         let (coords_str, b_name) = rest.split_once(" from ").unwrap();
@@ -79,14 +79,14 @@ fn parse_rule(line: &str, points: &mut HashMap<String, Point2D>) -> ParsedRule {
         ParsedRule {
             raw: line.to_string(),
             expr: Bool::and(&[a.x.eq(&b.x + dx), a.y.eq(&b.y + dy)]),
-            kind: RuleKind::Soft(1),
+            kind: RuleKind::Hard,
         }
     } else {
         panic!("Unrecognized line format: {line}");
     }
 }
 
-pub fn process(input: &str) -> ((i64, i64), (i64, i64)) {
+pub fn process(input: &str) -> ((f64, f64), (f64, f64)) {
     let opt = Optimize::new();
     let mut points: HashMap<String, Point2D> = HashMap::new();
     let mut soft_rules: Vec<ParsedRule> = Vec::new();
@@ -112,12 +112,13 @@ pub fn process(input: &str) -> ((i64, i64), (i64, i64)) {
     let shovel_val = points["SHOVEL"].eval(&model);
     let mut x_candidates = vec![points["X"].eval(&model)];
 
+    /*
     // Ask Z3 if there is ANY OTHER solution for X with the exact same optimal soft-rule score
     loop {
         let last = *x_candidates.last().unwrap();
         opt.assert(&Bool::or(&[
-            points["X"].x.eq(Int::from_i64(last.0)).not(),
-            points["X"].y.eq(Int::from_i64(last.1)).not(),
+            points["X"].x.eq(Real::from_f64(last.0)).not(),
+            points["X"].y.eq(Real::from_f64(last.1)).not(),
         ]));
 
         if opt.check(&[]) == SatResult::Sat && x_candidates.len() < 5 {
@@ -127,6 +128,7 @@ pub fn process(input: &str) -> ((i64, i64), (i64, i64)) {
             break;
         }
     }
+        */
 
     println!("Possible optimal X coordinates: {:?}", x_candidates);
 
