@@ -194,6 +194,7 @@ sub part2w
 #			printf("%s\n", printranges(@ranges));
 		}
 		push(@ranges,[$pf,$pt]);
+		printf("$i: %d ranges\n", scalar(@ranges));
 		
 #		printf("$line\nmr: %s\n", printranges(@ranges));
 
