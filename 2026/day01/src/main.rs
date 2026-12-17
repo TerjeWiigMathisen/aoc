@@ -1,5 +1,5 @@
 // Fastest run 
-// HP 1623 ns
+// HP 1368 ns
 // Acer 2093 ns
 
 use std::fs;
@@ -14,12 +14,14 @@ pub fn process(inp:&str) -> (usize, usize)
 {
     let input = inp.as_bytes();
     let mut i = 0;
-    let mut counts:Vec<u32> = vec![0;1000];
+    let mut counts:[u16;1024] = [0;1024];
     while let Some(chunk) = get_chunk(&input, i) {
         let n = (chunk[0]-b'0') as u32 * 100 + (chunk[1]-b'0') as u32 * 10 + (chunk[2]-b'0') as u32;
         let m = (chunk[4]-b'0') as u32 * 100 + (chunk[5]-b'0') as u32 * 10 + (chunk[6]-b'0') as u32;
         let o = (chunk[8]-b'0') as u32 * 100 + (chunk[9]-b'0') as u32 * 10 + (chunk[10]-b'0') as u32;
         let p = (chunk[12]-b'0') as u32 * 100 + (chunk[13]-b'0') as u32 * 10 + (chunk[14]-b'0') as u32;
+        //n &= 1023; m &= 1023; o &= 1023; p &= 1023;
+        assert!((n < 1000) & (m < 1000) & (o < 1000) & (p < 1000));
         i += 16;
         counts[n as usize] += 1;
         counts[m as usize] += 1;
@@ -34,7 +36,7 @@ pub fn process(inp:&str) -> (usize, usize)
 
     let (mut t3, mut t2, mut t1) = (0,0,0);
     let (mut b3, mut b2, mut b1) = (usize::MAX, usize::MAX, usize::MAX);
-    for i in 100..counts.len() {
+    for i in 100..1000 {
         let c = counts[i] as usize;
         if c != 0 {
             let c = i + (c << 16);
